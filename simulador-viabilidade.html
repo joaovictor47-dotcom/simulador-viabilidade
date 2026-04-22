@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador · Estudo de Prédios em Terreno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ========================================
+   DESIGN LIMPO · ESTRUTURADO
+   ======================================== */
+:root{
+  --bg:          #F7F7F5;
+  --surface:     #FFFFFF;
+  --surface-2:   #FAFAF8;
+  --ink:         #18181B;
+  --ink-2:       #3F3F46;
+  --muted:       #71717A;
+  --muted-2:     #A1A1AA;
+  --border:      #E4E4E7;
+  --border-2:    #D4D4D8;
+  --accent:      #D97706;
+  --accent-2:    #FEF3C7;
+  --accent-3:    #FFFBEB;
+  --good:        #059669;
+  --bad:         #DC2626;
+  --shadow-sm:   0 1px 2px rgba(0,0,0,.04);
+  --shadow:      0 4px 12px rgba(0,0,0,.05);
+  --shadow-md:   0 8px 24px rgba(0,0,0,.08);
+  --radius:      10px;
+  --radius-sm:   6px;
+  --t:           all .2s cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{
+  font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  color:var(--ink);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:"cv11","ss01";
+}
+.num{font-variant-numeric:tabular-nums}
+
+/* ========== HEADER ========== */
+header.app{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:16px 32px;
+  display:flex; justify-content:space-between; align-items:center;
+  position:sticky; top:0; z-index:50;
+}
+header.app .left{display:flex; align-items:center; gap:16px}
+header.app .mark{
+  width:36px; height:36px;
+  background:var(--ink); color:white;
+  border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; font-weight:700;
+  letter-spacing:-.02em;
+}
+header.app h1{
+  font-size:16px; font-weight:700;
+  letter-spacing:-.02em;
+}
+header.app .sub{
+  font-size:12px; color:var(--muted);
+  margin-top:1px;
+}
+header.app .meta{
+  font-size:12px; color:var(--muted);
+  display:flex; align-items:center; gap:16px;
+}
+header.app .meta .pill{
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:4px 12px;
+  font-size:11px; font-weight:500;
+}
+header.app .meta .pill .dot{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--accent);
+}
+
+/* ========== TABS ========== */
+nav.tabs{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:0 32px;
+  display:flex; gap:4px;
+  position:sticky; top:69px; z-index:40;
+}
+nav.tabs button{
+  background:none; border:none; cursor:pointer;
+  font-family:inherit;
+  font-size:13px; font-weight:500;
+  color:var(--muted);
+  padding:14px 16px;
+  border-bottom:2px solid transparent;
+  transition:var(--t);
+  margin-bottom:-1px;
+  display:inline-flex; align-items:center; gap:8px;
+}
+nav.tabs button:hover{color:var(--ink-2)}
+nav.tabs button.active{
+  color:var(--ink);
+  border-bottom-color:var(--accent);
+}
+nav.tabs button .n{
+  width:18px; height:18px;
+  border-radius:4px;
+  background:var(--border);
+  color:var(--muted);
+  font-size:10px; font-weight:600;
+  display:inline-flex; align-items:center; justify-content:center;
+  transition:var(--t);
+}
+nav.tabs button.active .n{background:var(--accent); color:white}
+
+/* ========== MAIN ========== */
+main{
+  padding:28px 32px 40px;
+  max-width:1600px;
+  margin:0 auto;
+}
+.tab-panel{display:none; animation:fade .3s ease}
+.tab-panel.active{display:block}
+@keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+/* ========== GRID LAYOUT ========== */
+.layout{
+  display:grid;
+  grid-template-columns:300px 1fr;
+  gap:24px;
+}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}}
+
+/* ========== SIDEBAR ========== */
+.sidebar{
+  position:sticky;
+  top:132px;
+  max-height:calc(100vh - 156px);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  display:flex; flex-direction:column;
+  box-shadow:var(--shadow-sm);
+}
+.sidebar-head{
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.sidebar-head h3{
+  font-size:11px; font-weight:600;
+  color:var(--ink);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.sidebar-head .count{
+  font-size:11px;
+  color:var(--muted);
+  background:var(--surface-2);
+  border-radius:999px;
+  padding:2px 8px;
+  font-weight:500;
+}
+.sidebar-body{overflow-y:auto; flex:1}
+
+.emp-card{
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  transition:var(--t);
+  position:relative;
+  border-left:3px solid transparent;
+}
+.emp-card:last-child{border-bottom:none}
+.emp-card:hover{background:var(--surface-2)}
+.emp-card.selected{
+  background:var(--accent-3);
+  border-left-color:var(--accent);
+}
+.emp-card-head{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:6px;
+  gap:8px;
+}
+.emp-card-marca{
+  font-size:14px; font-weight:700;
+  color:var(--ink);
+  letter-spacing:-.01em;
+}
+.emp-card-tipo{
+  font-size:10px; font-weight:600;
+  color:var(--ink-2);
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  padding:2px 7px;
+  border-radius:4px;
+  letter-spacing:.02em;
+}
+.emp-card.selected .emp-card-tipo{
+  background:var(--accent); color:white; border-color:var(--accent);
+}
+.emp-card-meta{
+  display:flex; gap:6px; align-items:center;
+  font-size:11px; color:var(--muted);
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+.emp-card-meta .city{
+  display:inline-flex; align-items:center; gap:4px;
+  font-weight:500; color:var(--ink-2);
+}
+.emp-card-meta .city::before{
+  content:""; width:5px; height:5px; border-radius:50%;
+  background:#F59E0B;
+}
+.emp-card-meta .city.TERESINA::before{background:#6366F1}
+.emp-card-meta .sep{color:var(--muted-2)}
+.emp-card-stats{
+  display:flex; gap:12px;
+  font-size:11px; color:var(--muted);
+}
+.emp-card-stats b{
+  color:var(--ink);
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ========== MAIN CONTENT ========== */
+.main-content{display:flex; flex-direction:column; gap:20px}
+
+/* ========== SECTION HEADING ========== */
+.section-head{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:14px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--border);
+}
+.section-head h2{
+  font-size:13px; font-weight:600;
+  color:var(--ink);
+  letter-spacing:-.01em;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.section-head .hint{
+  font-size:12px;
+  color:var(--muted);
+}
+
+/* ========== HERO (selected emp) ========== */
+.hero{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:24px 28px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:24px;
+  align-items:center;
+  box-shadow:var(--shadow-sm);
+}
+.hero-title{
+  display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.hero-title .marca{
+  font-size:28px; font-weight:800;
+  letter-spacing:-.02em;
+}
+.hero-title .tipo{
+  font-size:13px; font-weight:600;
+  background:var(--ink); color:white;
+  padding:4px 10px; border-radius:6px;
+  letter-spacing:.02em;
+}
+.hero-sub{
+  font-size:13px; color:var(--muted);
+  display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;
+}
+.hero-sub .sep{color:var(--muted-2)}
+.hero-sub .city{
+  display:inline-flex; align-items:center; gap:6px;
+  font-weight:600; color:var(--ink-2);
+}
+.hero-sub .city::before{
+  content:""; width:6px; height:6px; border-radius:50%;
+  background:#F59E0B;
+}
+.hero-sub .city.TERESINA::before{background:#6366F1}
+.hero-vgv{
+  text-align:right;
+  padding-left:24px;
+  border-left:1px solid var(--border);
+}
+.hero-vgv-lbl{
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:4px;
+}
+.hero-vgv-val{
+  font-size:28px; font-weight:800;
+  letter-spacing:-.025em;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.hero-vgv-sub{
+  font-size:11px; color:var(--muted);
+  margin-top:2px;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ========== KPI GRID ========== */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:12px;
+}
+@media (max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  transition:var(--t);
+  box-shadow:var(--shadow-sm);
+  position:relative;
+}
+.kpi:hover{box-shadow:var(--shadow); transform:translateY(-1px)}
+.kpi.best{
+  border-color:var(--accent);
+  background:var(--accent-3);
+}
+.kpi-label{
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:10px;
+}
+.kpi-label .dot{
+  width:8px; height:8px; border-radius:50%;
+}
+.kpi-label .txt{
+  font-size:11px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.kpi.best .kpi-label .txt{color:var(--accent)}
+.kpi-value{
+  font-size:22px; font-weight:800;
+  letter-spacing:-.02em;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+  line-height:1.1;
+}
+.kpi.empty .kpi-value{color:var(--muted-2); font-weight:500}
+.kpi-sub{
+  font-size:11px;
+  color:var(--muted);
+  margin-top:4px;
+  font-variant-numeric:tabular-nums;
+}
+.kpi-sub b{color:var(--ink-2); font-weight:600}
+.kpi .badge-best{
+  position:absolute; top:14px; right:14px;
+  font-size:9px; font-weight:700;
+  background:var(--accent); color:white;
+  padding:3px 7px; border-radius:4px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
+
+/* ========== PANEL ========== */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px 24px;
+  box-shadow:var(--shadow-sm);
+}
+
+/* ========== PARAMS ========== */
+.params-grid{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:14px;
+  margin-bottom:20px;
+}
+@media (max-width:900px){.params-grid{grid-template-columns:repeat(2,1fr)}}
+.param{
+  display:flex; flex-direction:column; gap:4px;
+}
+.param-label{
+  font-size:11px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.param-orig{
+  font-size:10px; color:var(--muted-2);
+  font-weight:400;
+  text-transform:none; letter-spacing:0;
+}
+.param-input-wrap{
+  display:flex; align-items:center;
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  background:var(--surface-2);
+  transition:var(--t);
+  overflow:hidden;
+}
+.param-input-wrap:focus-within{
+  border-color:var(--ink);
+  background:var(--surface);
+}
+.param-input-wrap.changed{
+  border-color:var(--accent);
+  background:var(--accent-3);
+}
+.param-prefix,
+.param-suffix{
+  font-size:13px; color:var(--muted);
+  padding:0 10px;
+  font-weight:500;
+}
+.param-prefix{border-right:1px solid var(--border); padding:10px 10px}
+.param-input-wrap.changed .param-prefix{border-right-color:var(--accent)}
+.param-input{
+  flex:1;
+  border:none; background:transparent;
+  font-family:inherit;
+  font-size:14px; font-weight:600;
+  color:var(--ink);
+  padding:10px 10px;
+  width:100%;
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+}
+.param-input:focus{outline:none}
+.param-input-wrap.changed .param-input{color:var(--accent)}
+
+/* Percent inputs */
+.pct-section-label{
+  font-size:11px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  margin-bottom:10px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.pct-section-label .hint{
+  font-size:11px; font-weight:400;
+  color:var(--muted);
+  text-transform:none; letter-spacing:0;
+}
+.pct-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+}
+@media (max-width:900px){.pct-grid{grid-template-columns:repeat(2,1fr)}}
+.pct-cell{
+  background:var(--surface-2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:14px 16px;
+  transition:var(--t);
+  position:relative;
+}
+.pct-cell:focus-within{border-color:var(--ink); background:var(--surface)}
+.pct-cell.changed{
+  border-color:var(--accent);
+  background:var(--accent-3);
+}
+.pct-cell.empty{
+  border-style:dashed;
+  background:var(--surface);
+}
+.pct-cell-label{
+  display:flex; align-items:center; gap:8px;
+  font-size:11px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  margin-bottom:8px;
+}
+.pct-cell-label .dot{width:8px; height:8px; border-radius:50%}
+.pct-input-line{
+  display:flex; align-items:baseline; gap:4px;
+  margin-bottom:4px;
+}
+.pct-input{
+  flex:1;
+  border:none; background:transparent;
+  font-family:inherit;
+  font-size:26px; font-weight:800;
+  color:var(--ink);
+  letter-spacing:-.02em;
+  padding:0;
+  width:100%;
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+}
+.pct-cell.empty .pct-input{color:var(--muted-2); font-weight:600}
+.pct-cell.changed .pct-input{color:var(--accent)}
+.pct-input:focus{outline:none}
+.pct-unit{font-size:15px; color:var(--muted); font-weight:600}
+.pct-cell.changed .pct-unit{color:var(--accent)}
+.pct-hint{
+  font-size:10px; color:var(--muted-2);
+  font-style:italic;
+}
+.pct-cell.empty .pct-hint{color:var(--accent); font-weight:500; font-style:normal}
+.pct-cell.changed .pct-hint{color:var(--accent); font-weight:500; font-style:normal}
+
+/* ========== BUTTONS ========== */
+.actions{
+  margin-top:18px;
+  display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+}
+.btn{
+  font-family:inherit;
+  font-size:12px; font-weight:600;
+  padding:9px 16px;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:var(--t);
+  border:1px solid transparent;
+  display:inline-flex; align-items:center; gap:6px;
+  letter-spacing:.01em;
+}
+.btn-ghost{
+  background:transparent;
+  color:var(--ink-2);
+  border-color:var(--border);
+}
+.btn-ghost:hover{border-color:var(--ink); color:var(--ink); background:var(--surface-2)}
+.btn-solid{
+  background:var(--ink);
+  color:white;
+}
+.btn-solid:hover{background:var(--accent)}
+
+/* ========== CHART ========== */
+.chart-wrap{padding:4px}
+.chart-svg{width:100%; height:320px; overflow:visible}
+.bar-rect{transition:all .4s cubic-bezier(.4,0,.2,1)}
+.bar-rect:hover{opacity:.85}
+.bar-value{
+  font-size:12px; font-weight:700;
+  fill:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.bar-pct{
+  font-size:11px; font-weight:600;
+  fill:white;
+}
+.bar-label{
+  font-size:11px; font-weight:600;
+  fill:var(--ink-2);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.bar-m2{
+  font-size:11px; font-weight:500;
+  fill:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.axis-tick{
+  font-size:10px; fill:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.grid-line{stroke:var(--border); stroke-width:1; stroke-dasharray:2,3}
+.axis-baseline{stroke:var(--border-2); stroke-width:1}
+
+/* ========== TABELA ========== */
+.table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.table th,
+.table td{
+  padding:12px 16px;
+  text-align:right;
+  border-bottom:1px solid var(--border);
+}
+.table th{
+  background:var(--surface-2);
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  text-align:center;
+}
+.table th:first-child,
+.table td:first-child{
+  text-align:left;
+  font-weight:500;
+  color:var(--ink-2);
+}
+.table tr:last-child td{border-bottom:none}
+.table .big td{
+  font-size:15px; font-weight:700;
+  color:var(--ink);
+}
+.table .big td:first-child{
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+}
+.table td.na{color:var(--muted-2); font-style:italic; font-weight:400}
+.table td.best{
+  background:var(--accent-3);
+  color:var(--accent);
+  font-weight:800;
+}
+
+/* ========== VISÃO GERAL ========== */
+.filters{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px 18px;
+  display:flex; gap:20px; flex-wrap:wrap; align-items:center;
+  margin-bottom:16px;
+  box-shadow:var(--shadow-sm);
+}
+.filter{
+  display:flex; flex-direction:column; gap:4px;
+}
+.filter label{
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.filter select{
+  font-family:inherit;
+  font-size:13px; font-weight:500;
+  color:var(--ink);
+  background:var(--surface-2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 12px;
+  cursor:pointer;
+  min-width:140px;
+  transition:var(--t);
+}
+.filter select:focus{outline:none; border-color:var(--ink)}
+
+.heatmap-wrap{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:auto;
+  box-shadow:var(--shadow-sm);
+}
+.heatmap{
+  width:100%;
+  min-width:1150px;
+  border-collapse:collapse;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.heatmap th{
+  background:var(--surface-2);
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  padding:12px 10px;
+  text-align:center;
+  border-bottom:1px solid var(--border);
+  position:sticky; top:0;
+}
+.heatmap th.group{
+  background:var(--ink); color:white;
+  border-bottom:none;
+}
+.heatmap td{
+  padding:12px 10px;
+  text-align:right;
+  border-bottom:1px solid var(--border);
+}
+.heatmap td.l{text-align:left; font-weight:600; color:var(--ink)}
+.heatmap td.c{text-align:center}
+.heatmap td.na{color:var(--muted-2); font-style:italic; text-align:center}
+.heatmap tbody tr:last-child td{border-bottom:none}
+.heatmap tbody tr:hover td{background:var(--surface-2)}
+.heatmap .marca-cell{font-weight:700; letter-spacing:-.01em}
+.heatmap .tipo-pill{
+  display:inline-block;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  padding:2px 8px;
+  border-radius:4px;
+  font-size:10px; font-weight:600;
+}
+.heatmap .city-pill{
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:11px; font-weight:500; color:var(--ink-2);
+}
+.heatmap .city-pill::before{
+  content:""; width:5px; height:5px; border-radius:50%;
+  background:#F59E0B;
+}
+.heatmap .city-pill.TERESINA::before{background:#6366F1}
+
+.legend{
+  margin-top:14px;
+  display:flex; align-items:center; gap:14px;
+  font-size:11px; color:var(--muted);
+}
+.legend-bar{
+  flex:0 0 280px;
+  height:10px;
+  border-radius:4px;
+  background:linear-gradient(to right, #F1F5F9, #FEF3C7, #FDBA74, #F97316, #C2410C);
+}
+
+/* ========== COMPARADOR ========== */
+.comp-pick{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px 24px;
+  margin-bottom:20px;
+  box-shadow:var(--shadow-sm);
+}
+.pick-label{
+  font-size:11px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  margin-bottom:10px;
+}
+.pick-items{
+  display:flex; flex-wrap:wrap; gap:8px;
+}
+.pick-item{
+  background:var(--surface-2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 14px;
+  font-family:inherit;
+  font-size:12px; font-weight:500;
+  color:var(--ink-2);
+  cursor:pointer;
+  transition:var(--t);
+  display:inline-flex; align-items:center; gap:8px;
+}
+.pick-item:hover{border-color:var(--ink)}
+.pick-item.on{
+  background:var(--ink);
+  color:white;
+  border-color:var(--ink);
+}
+.pick-item .x{
+  width:14px; height:14px; border-radius:50%;
+  background:var(--border);
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:11px; line-height:1;
+}
+.pick-item.on .x{background:rgba(255,255,255,.18)}
+.pick-item .x::before{content:"+"}
+.pick-item.on .x::before{content:"×"}
+.pick-item .marca{font-weight:700}
+.pick-item .city{color:var(--muted); font-weight:500; font-size:11px}
+.pick-item.on .city{color:rgba(255,255,255,.6)}
+
+.cen-tabs{
+  display:flex; gap:6px; margin-top:18px;
+  padding-top:16px;
+  border-top:1px solid var(--border);
+  flex-wrap:wrap;
+}
+.cen-tab{
+  background:var(--surface-2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 14px;
+  font-family:inherit;
+  font-size:12px; font-weight:500;
+  color:var(--ink-2);
+  cursor:pointer;
+  transition:var(--t);
+  display:inline-flex; align-items:center; gap:6px;
+}
+.cen-tab:hover{border-color:var(--ink)}
+.cen-tab.active{
+  background:var(--accent-3);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.cen-tab .dot{width:8px; height:8px; border-radius:50%}
+
+.comp-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
+  gap:14px;
+}
+.comp-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  transition:var(--t);
+  box-shadow:var(--shadow-sm);
+  position:relative;
+}
+.comp-card:hover{box-shadow:var(--shadow); transform:translateY(-2px)}
+.comp-card.best{
+  border-color:var(--accent);
+  background:linear-gradient(180deg, var(--accent-3) 0%, var(--surface) 40%);
+}
+.comp-star{
+  position:absolute; top:14px; right:14px;
+  font-size:9px; font-weight:700;
+  background:var(--accent); color:white;
+  padding:3px 7px; border-radius:4px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
+.comp-marca{
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:6px;
+}
+.comp-tipo-row{
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:4px;
+}
+.comp-tipo-row h3{
+  font-size:20px; font-weight:800;
+  letter-spacing:-.02em;
+}
+.comp-tipo-row .tipo{
+  background:var(--ink); color:white;
+  font-size:10px; font-weight:700;
+  padding:3px 7px; border-radius:4px;
+}
+.comp-card.best .comp-tipo-row .tipo{background:var(--accent)}
+.comp-sub{
+  font-size:12px; color:var(--muted);
+  margin-bottom:18px;
+}
+.comp-row{
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding:8px 0;
+  border-bottom:1px dashed var(--border);
+  font-size:12px;
+}
+.comp-row:last-of-type{border-bottom:none}
+.comp-row .lbl{
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  font-size:10px; font-weight:600;
+}
+.comp-row .val{
+  font-weight:600;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.comp-total{
+  margin-top:14px;
+  padding:14px;
+  border-radius:var(--radius-sm);
+  background:var(--surface-2);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.comp-card.best .comp-total{background:var(--accent-2)}
+.comp-total .t-lbl{
+  font-size:10px; font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.comp-card.best .comp-total .t-lbl{color:var(--accent)}
+.comp-total .t-val{
+  font-size:18px; font-weight:800;
+  letter-spacing:-.02em;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.comp-card.best .comp-total .t-val{color:var(--accent)}
+
+.comp-empty{
+  text-align:center;
+  padding:80px 20px;
+  background:var(--surface);
+  border:2px dashed var(--border);
+  border-radius:var(--radius);
+  color:var(--muted);
+  font-style:italic;
+}
+
+/* ========== FOOTER ========== */
+footer{
+  text-align:center;
+  padding:24px;
+  margin-top:32px;
+  color:var(--muted);
+  font-size:11px;
+  border-top:1px solid var(--border);
+  background:var(--surface);
+}
+
+/* ========== PRINT ========== */
+@media print{
+  nav.tabs, .actions, .comp-pick{display:none !important}
+  .tab-panel{display:block !important; page-break-after:always}
+  header.app{position:static}
+  .sidebar{position:static; max-height:none}
+}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="left">
+    <div class="mark">S</div>
+    <div>
+      <h1>Estudo de Prédios em Terreno</h1>
+      <div class="sub">Simulador de viabilidade · 9 empreendimentos · 4 cenários de custo</div>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="pill"><span class="dot"></span>Dados REV 01 · Abril/2026</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="simulador" class="active"><span class="n">1</span>Simulador</button>
+  <button data-tab="visao"><span class="n">2</span>Visão Geral</button>
+  <button data-tab="comparador"><span class="n">3</span>Comparador</button>
+</nav>
+
+<main>
+
+<!-- ================ SIMULADOR ================ -->
+<section id="tab-simulador" class="tab-panel active">
+  <div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h3>Empreendimentos</h3>
+        <span class="count">9</span>
+      </div>
+      <div class="sidebar-body" id="empList"></div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-content">
+
+      <!-- Hero -->
+      <div class="hero" id="hero"></div>
+
+      <!-- KPIs -->
+      <div>
+        <div class="section-head">
+          <h2>Custo/m² por cenário</h2>
+          <span class="hint">Atualizado em tempo real</span>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </div>
+
+      <!-- Parâmetros -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>Parâmetros editáveis</h2>
+          <span class="hint">Altere qualquer valor para simular</span>
+        </div>
+
+        <div class="params-grid">
+          <div class="param">
+            <div class="param-label">Unidades <span class="param-orig" id="origUnidades"></span></div>
+            <div class="param-input-wrap" id="wrapUnidades">
+              <input type="number" class="param-input num" id="inpUnidades" min="1" step="1">
+            </div>
+          </div>
+          <div class="param">
+            <div class="param-label">Valor do apto <span class="param-orig" id="origValorApto"></span></div>
+            <div class="param-input-wrap" id="wrapValorApto">
+              <span class="param-prefix">R$</span>
+              <input type="number" class="param-input num" id="inpValorApto" min="0" step="1000">
+            </div>
+          </div>
+          <div class="param">
+            <div class="param-label">Área do terreno <span class="param-orig" id="origArea"></span></div>
+            <div class="param-input-wrap" id="wrapArea">
+              <input type="number" class="param-input num" id="inpArea" min="1" step="100">
+              <span class="param-suffix">m²</span>
+            </div>
+          </div>
+          <div class="param">
+            <div class="param-label">Vagas / apto <span class="param-orig" id="origVagas"></span></div>
+            <div class="param-input-wrap" id="wrapVagas">
+              <input type="number" class="param-input num" id="inpVagas" min="0" step="0.5">
+            </div>
+          </div>
+        </div>
+
+        <div class="pct-section-label">
+          Percentual do VGV por cenário
+          <span class="hint">Todos editáveis — preencha os cenários que quiser simular</span>
+        </div>
+        <div class="pct-grid">
+          <div class="pct-cell" id="cellCInfra" data-cen="cInfra">
+            <div class="pct-cell-label"><span class="dot" style="background:#18181B"></span>C/Infra</div>
+            <div class="pct-input-line">
+              <input type="number" class="pct-input num" id="inpCInfra" min="0" max="100" step="0.5">
+              <span class="pct-unit">%</span>
+            </div>
+            <div class="pct-hint" id="hintCInfra"></div>
+          </div>
+          <div class="pct-cell" id="cellSInfra" data-cen="sInfra">
+            <div class="pct-cell-label"><span class="dot" style="background:#6366F1"></span>S/Infra</div>
+            <div class="pct-input-line">
+              <input type="number" class="pct-input num" id="inpSInfra" min="0" max="100" step="0.5">
+              <span class="pct-unit">%</span>
+            </div>
+            <div class="pct-hint" id="hintSInfra"></div>
+          </div>
+          <div class="pct-cell" id="cellCInfraPF" data-cen="cInfraPF">
+            <div class="pct-cell-label"><span class="dot" style="background:#D97706"></span>C/Infra + PF</div>
+            <div class="pct-input-line">
+              <input type="number" class="pct-input num" id="inpCInfraPF" min="0" max="100" step="0.5">
+              <span class="pct-unit">%</span>
+            </div>
+            <div class="pct-hint" id="hintCInfraPF"></div>
+          </div>
+          <div class="pct-cell" id="cellSInfraPF" data-cen="sInfraPF">
+            <div class="pct-cell-label"><span class="dot" style="background:#A16207"></span>S/Infra + PF</div>
+            <div class="pct-input-line">
+              <input type="number" class="pct-input num" id="inpSInfraPF" min="0" max="100" step="0.5">
+              <span class="pct-unit">%</span>
+            </div>
+            <div class="pct-hint" id="hintSInfraPF"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-ghost" id="btnReset">↺ Restaurar originais</button>
+          <button class="btn btn-solid" id="btnPrint">Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>Comparativo visual</h2>
+          <span class="hint">Custo do terreno em R$ · custo/m² abaixo</span>
+        </div>
+        <div class="chart-wrap">
+          <svg class="chart-svg" id="chartSvg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <!-- Tabela -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>Detalhamento dos cenários</h2>
+          <span class="hint">★ maior custo/m² absorvível</span>
+        </div>
+        <table class="table" id="cenariosTable"></table>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================ VISÃO GERAL ================ -->
+<section id="tab-visao" class="tab-panel">
+  <div class="section-head">
+    <h2>Visão geral · matriz completa</h2>
+    <span class="hint">Heatmap de custo/m² no cenário selecionado</span>
+  </div>
+
+  <div class="filters">
+    <div class="filter">
+      <label>Marca</label>
+      <select id="filterMarca">
+        <option value="">Todas</option>
+        <option>VITORIA</option>
+        <option>VIVER</option>
+        <option>VISTA</option>
+      </select>
+    </div>
+    <div class="filter">
+      <label>Cidade</label>
+      <select id="filterCidade">
+        <option value="">Todas</option>
+        <option>FORTALEZA</option>
+        <option>TERESINA</option>
+      </select>
+    </div>
+    <div class="filter">
+      <label>Cenário destacado</label>
+      <select id="filterCen">
+        <option value="cInfra">C/Infra</option>
+        <option value="sInfra" selected>S/Infra</option>
+        <option value="cInfraPF">C/Infra + PF</option>
+        <option value="sInfraPF">S/Infra + PF</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="heatmap-wrap">
+    <table class="heatmap" id="heatmap"></table>
+  </div>
+
+  <div class="legend">
+    <span>Custo/m²:</span>
+    <span style="color:var(--muted-2)">baixo</span>
+    <div class="legend-bar"></div>
+    <span style="color:var(--muted-2)">alto</span>
+  </div>
+</section>
+
+<!-- ================ COMPARADOR ================ -->
+<section id="tab-comparador" class="tab-panel">
+  <div class="section-head">
+    <h2>Comparador lado a lado</h2>
+    <span class="hint">Selecione os empreendimentos e o cenário</span>
+  </div>
+
+  <div class="comp-pick">
+    <div class="pick-label">Empreendimentos</div>
+    <div class="pick-items" id="compPicks"></div>
+    <div class="cen-tabs">
+      <button class="cen-tab" data-cen="cInfra"><span class="dot" style="background:#18181B"></span>C/Infra</button>
+      <button class="cen-tab active" data-cen="sInfra"><span class="dot" style="background:#6366F1"></span>S/Infra</button>
+      <button class="cen-tab" data-cen="cInfraPF"><span class="dot" style="background:#D97706"></span>C/Infra + PF</button>
+      <button class="cen-tab" data-cen="sInfraPF"><span class="dot" style="background:#A16207"></span>S/Infra + PF</button>
+    </div>
+  </div>
+
+  <div id="compResult"></div>
+</section>
+
+</main>
+
+<footer>
+  Estudo de Prédios em Terreno · REV 01 · Simulador interativo
+</footer>
+
+<script>
+/* =========================================================
+   DADOS
+   ========================================================= */
+const empreendimentos = [
+  { id:'vitoria-1', marca:'VITORIA', tipologia:'T+4',   unidades:360, config:'2Q + 1WC',    cidade:'FORTALEZA', vagas:'%',  area:16000, valorApto:230000, cInfra:0.10, sInfra:0.07, cInfraPF:0.12, sInfraPF:0.09 },
+  { id:'vitoria-2', marca:'VITORIA', tipologia:'T+4',   unidades:440, config:'2Q + 1WC',    cidade:'FORTALEZA', vagas:'1',  area:16000, valorApto:200000, cInfra:0.10, sInfra:0.07, cInfraPF:0.12, sInfraPF:0.09 },
+  { id:'vitoria-3', marca:'VITORIA', tipologia:'T+3',   unidades:384, config:'2Q + 1WC',    cidade:'TERESINA',  vagas:'1',  area:22000, valorApto:205000, cInfra:0,    sInfra:0.07, cInfraPF:0,    sInfraPF:0,    detalhe:'24 blocos' },
+  { id:'viver-1',   marca:'VIVER',   tipologia:'Tt+16', unidades:408, config:'2Q + 1WC',    cidade:'FORTALEZA', vagas:'%',  area:8000,  valorApto:245000, cInfra:0.13, sInfra:0.12, cInfraPF:0.15, sInfraPF:0.14 },
+  { id:'viver-2',   marca:'VIVER',   tipologia:'Tt+16', unidades:408, config:'2Q + 1WC+V',  cidade:'TERESINA',  vagas:'1',  area:14500, valorApto:265000, cInfra:0,    sInfra:0.09, cInfraPF:0,    sInfraPF:0,    detalhe:'2 torres 12' },
+  { id:'viver-3',   marca:'VIVER',   tipologia:'Tt+7',  unidades:240, config:'2Q + 1WC',    cidade:'FORTALEZA', vagas:'%',  area:8000,  valorApto:245000, cInfra:0.13, sInfra:0.12, cInfraPF:0.15, sInfraPF:0.14 },
+  { id:'viver-4',   marca:'VIVER',   tipologia:'Tt+7',  unidades:240, config:'2Q + 1WC+V',  cidade:'FORTALEZA', vagas:'1',  area:8000,  valorApto:275000, cInfra:0.13, sInfra:0.12, cInfraPF:0.15, sInfraPF:0.14 },
+  { id:'vista-1',   marca:'VISTA',   tipologia:'T+16',  unidades:268, config:'2Q+2WC',      cidade:'FORTALEZA', vagas:'1',  area:9000,  valorApto:350000, cInfra:0.15, sInfra:0.14, cInfraPF:0.17, sInfraPF:0.16 },
+  { id:'vista-2',   marca:'VISTA',   tipologia:'T+16',  unidades:268, config:'2Q+2WC',      cidade:'TERESINA',  vagas:'1',  area:9000,  valorApto:335000, cInfra:0,    sInfra:0.12, cInfraPF:0,    sInfraPF:0 }
+];
+
+const CENARIOS = [
+  { key:'cInfra',   label:'C/Infra',      short:'C/I',    cor:'#18181B' },
+  { key:'sInfra',   label:'S/Infra',      short:'S/I',    cor:'#6366F1' },
+  { key:'cInfraPF', label:'C/Infra + PF', short:'C/I+PF', cor:'#D97706' },
+  { key:'sInfraPF', label:'S/Infra + PF', short:'S/I+PF', cor:'#A16207' }
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let state = {
+  selectedId:'vitoria-1',
+  overrides:{},
+  compSelected:new Set(['vitoria-1','viver-1','vista-1']),
+  compCen:'sInfra'
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+const fmtBRLfull = v => {
+  if(v == null || isNaN(v)) return '—';
+  return 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+const fmtBRL = v => {
+  if(v == null || isNaN(v) || v === 0) return '—';
+  if(v >= 1e6) return 'R$ ' + (v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' mi';
+  if(v >= 1e3) return 'R$ ' + (v/1e3).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}) + ' k';
+  return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+};
+const fmtNum = v => v == null ? '—' : v.toLocaleString('pt-BR');
+const fmtPct = v => (v*100).toLocaleString('pt-BR',{minimumFractionDigits:0, maximumFractionDigits:1}) + '%';
+
+function getEffective(id){
+  const base = empreendimentos.find(e => e.id === id);
+  const ov = state.overrides[id] || {};
+  return Object.assign({}, base, ov);
+}
+function calc(emp){
+  const vgv = emp.unidades * emp.valorApto;
+  const out = { vgv, cenarios:{} };
+  CENARIOS.forEach(c => {
+    const pct = emp[c.key] || 0;
+    const custo = vgv * pct;
+    const custoM2 = emp.area > 0 ? custo / emp.area : 0;
+    out.cenarios[c.key] = { pct, custo, custoM2, ativo:pct > 0 };
+  });
+  return out;
+}
+
+function heatColor(v, min, max){
+  if(!v || v === 0) return 'transparent';
+  if(max === min) return '#FEF3C7';
+  const t = Math.max(0, Math.min(1, (v - min) / (max - min)));
+  const stops = [
+    [0.00, [241,245,249]],
+    [0.25, [254,243,199]],
+    [0.50, [253,186,116]],
+    [0.75, [249,115, 22]],
+    [1.00, [194, 65, 12]]
+  ];
+  for(let i=0; i<stops.length-1; i++){
+    if(t >= stops[i][0] && t <= stops[i+1][0]){
+      const range = stops[i+1][0] - stops[i][0];
+      const pos = range === 0 ? 0 : (t - stops[i][0]) / range;
+      const r = Math.round(stops[i][1][0] + (stops[i+1][1][0] - stops[i][1][0]) * pos);
+      const g = Math.round(stops[i][1][1] + (stops[i+1][1][1] - stops[i][1][1]) * pos);
+      const b = Math.round(stops[i][1][2] + (stops[i+1][1][2] - stops[i][1][2]) * pos);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+  return '#C2410C';
+}
+
+/* =========================================================
+   SIMULADOR
+   ========================================================= */
+function renderEmpList(){
+  const el = $('#empList');
+  el.innerHTML = empreendimentos.map(e => {
+    const eff = getEffective(e.id);
+    const r = calc(eff);
+    return `
+      <div class="emp-card ${e.id === state.selectedId ? 'selected' : ''}" data-id="${e.id}">
+        <div class="emp-card-head">
+          <span class="emp-card-marca">${e.marca}</span>
+          <span class="emp-card-tipo">${e.tipologia}</span>
+        </div>
+        <div class="emp-card-meta">
+          <span class="city ${e.cidade}">${e.cidade}</span>
+          <span class="sep">·</span>
+          <span>${e.unidades} un</span>
+          <span class="sep">·</span>
+          <span>${e.config}</span>
+        </div>
+        <div class="emp-card-stats">
+          <span>VGV <b class="num">${fmtBRL(r.vgv)}</b></span>
+          <span>Área <b class="num">${fmtNum(e.area)} m²</b></span>
+        </div>
+      </div>
+    `;
+  }).join('');
+  $$('.emp-card').forEach(c => {
+    c.addEventListener('click', () => {
+      state.selectedId = c.dataset.id;
+      renderAll();
+    });
+  });
+}
+
+function renderHero(){
+  const e = getEffective(state.selectedId);
+  const r = calc(e);
+  $('#hero').innerHTML = `
+    <div>
+      <div class="hero-title">
+        <span class="marca">${e.marca}</span>
+        <span class="tipo">${e.tipologia}</span>
+      </div>
+      <div class="hero-sub">
+        <span class="city ${e.cidade}">${e.cidade}</span>
+        <span class="sep">·</span>
+        <span>${e.unidades} unidades</span>
+        <span class="sep">·</span>
+        <span>${e.config}</span>
+        <span class="sep">·</span>
+        <span>Área <b class="num">${fmtNum(e.area)} m²</b></span>
+        ${e.detalhe ? `<span class="sep">·</span><span>${e.detalhe}</span>` : ''}
+      </div>
+    </div>
+    <div class="hero-vgv">
+      <div class="hero-vgv-lbl">VGV Total</div>
+      <div class="hero-vgv-val num">${fmtBRL(r.vgv)}</div>
+      <div class="hero-vgv-sub">${e.unidades} un × ${fmtBRL(e.valorApto)}</div>
+    </div>
+  `;
+}
+
+function renderKPIs(){
+  const e = getEffective(state.selectedId);
+  const r = calc(e);
+  const ativos = CENARIOS.filter(c => r.cenarios[c.key].ativo);
+  const melhor = ativos.reduce((m,c) => !m || r.cenarios[c.key].custoM2 > r.cenarios[m.key].custoM2 ? c : m, null);
+
+  $('#kpiGrid').innerHTML = CENARIOS.map(c => {
+    const v = r.cenarios[c.key];
+    const isBest = melhor && c.key === melhor.key && ativos.length > 1;
+    return `
+      <div class="kpi ${isBest ? 'best' : ''} ${!v.ativo ? 'empty' : ''}">
+        ${isBest ? '<span class="badge-best">melhor</span>' : ''}
+        <div class="kpi-label">
+          <span class="dot" style="background:${c.cor}"></span>
+          <span class="txt">${c.label}</span>
+        </div>
+        <div class="kpi-value num">${v.ativo ? fmtBRLfull(v.custoM2) : '—'}</div>
+        <div class="kpi-sub">
+          ${v.ativo
+            ? `<b>${fmtBRL(v.custo)}</b> custo · ${fmtPct(v.pct)} do VGV`
+            : 'Não avaliado · preencha abaixo'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderParams(){
+  const e = getEffective(state.selectedId);
+  const orig = empreendimentos.find(x => x.id === state.selectedId);
+  const ov = state.overrides[state.selectedId] || {};
+
+  $('#inpUnidades').value = e.unidades;
+  $('#inpValorApto').value = e.valorApto;
+  $('#inpArea').value = e.area;
+  $('#inpVagas').value = isNaN(parseFloat(e.vagas)) ? 0 : parseFloat(e.vagas);
+  $('#inpCInfra').value = (e.cInfra*100).toFixed(1);
+  $('#inpSInfra').value = (e.sInfra*100).toFixed(1);
+  $('#inpCInfraPF').value = (e.cInfraPF*100).toFixed(1);
+  $('#inpSInfraPF').value = (e.sInfraPF*100).toFixed(1);
+
+  $('#origUnidades').textContent = `orig: ${orig.unidades}`;
+  $('#origValorApto').textContent = `orig: ${fmtBRL(orig.valorApto)}`;
+  $('#origArea').textContent = `orig: ${fmtNum(orig.area)} m²`;
+  $('#origVagas').textContent = `orig: ${orig.vagas}`;
+
+  const map = { Unidades:'unidades', ValorApto:'valorApto', Area:'area', Vagas:'vagas' };
+  Object.entries(map).forEach(([k,f]) => {
+    const wrap = $('#wrap'+k);
+    wrap.classList.toggle('changed', ov[f] !== undefined);
+  });
+
+  CENARIOS.forEach(c => {
+    const cell = $('#cell' + c.key.charAt(0).toUpperCase() + c.key.slice(1));
+    const hint = $('#hint' + c.key.charAt(0).toUpperCase() + c.key.slice(1));
+    const origPct = orig[c.key] || 0;
+    const curPct = e[c.key] || 0;
+    const isChanged = ov[c.key] !== undefined && ov[c.key] !== origPct;
+    const isEmpty = origPct === 0 && curPct === 0;
+
+    cell.classList.toggle('changed', isChanged);
+    cell.classList.toggle('empty', isEmpty);
+
+    if(isEmpty){
+      hint.textContent = '✎ edite para simular';
+    } else if(origPct === 0 && curPct > 0){
+      hint.textContent = '✓ simulação · original era 0%';
+    } else if(isChanged){
+      hint.textContent = `modificado · original ${fmtPct(origPct)}`;
+    } else {
+      hint.textContent = `original · ${fmtPct(origPct)}`;
+    }
+  });
+}
+
+function renderChart(){
+  const e = getEffective(state.selectedId);
+  const r = calc(e);
+  const W = 800, H = 320;
+  const pad = { t:30, r:20, b:70, l:80 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+  const maxVal = Math.max(...CENARIOS.map(c => r.cenarios[c.key].custo || 0), 1);
+  const niceMax = niceScale(maxVal);
+  const bandW = plotW / CENARIOS.length;
+  const barW = Math.min(bandW * 0.5, 90);
+
+  let svg = '';
+  const yTicks = 4;
+  for(let i=0; i<=yTicks; i++){
+    const val = niceMax * i / yTicks;
+    const y = pad.t + plotH - (val/niceMax) * plotH;
+    if(i > 0) svg += `<line class="grid-line" x1="${pad.l}" x2="${pad.l+plotW}" y1="${y}" y2="${y}"/>`;
+    svg += `<text class="axis-tick" x="${pad.l-12}" y="${y+4}" text-anchor="end">${fmtBRL(val)}</text>`;
+  }
+  svg += `<line class="axis-baseline" x1="${pad.l}" x2="${pad.l+plotW}" y1="${pad.t+plotH}" y2="${pad.t+plotH}"/>`;
+
+  CENARIOS.forEach((c,i) => {
+    const v = r.cenarios[c.key];
+    const barH = v.ativo ? (v.custo / niceMax) * plotH : 0;
+    const x = pad.l + bandW*i + (bandW - barW)/2;
+    const y = pad.t + plotH - barH;
+    const cx = x + barW/2;
+
+    if(v.ativo && barH > 0){
+      svg += `<rect class="bar-rect" x="${x}" y="${y}" width="${barW}" height="${barH}" rx="3" fill="${c.cor}"/>`;
+      svg += `<text class="bar-value" x="${cx}" y="${y - 10}" text-anchor="middle">${fmtBRL(v.custo)}</text>`;
+      if(barH > 36){
+        svg += `<text class="bar-pct" x="${cx}" y="${y + 20}" text-anchor="middle">${fmtPct(v.pct)}</text>`;
+      }
+    } else {
+      svg += `<rect x="${x}" y="${pad.t+plotH-8}" width="${barW}" height="8" rx="2" fill="${c.cor}" opacity=".12"/>`;
+      svg += `<text class="axis-tick" x="${cx}" y="${pad.t + plotH - 14}" text-anchor="middle" style="font-style:italic">sem dados</text>`;
+    }
+    svg += `<text class="bar-label" x="${cx}" y="${pad.t + plotH + 22}" text-anchor="middle">${c.label}</text>`;
+    if(v.ativo){
+      svg += `<text class="bar-m2" x="${cx}" y="${pad.t + plotH + 40}" text-anchor="middle">${fmtBRLfull(v.custoM2)}/m²</text>`;
+    } else {
+      svg += `<text class="bar-m2" x="${cx}" y="${pad.t + plotH + 40}" text-anchor="middle" style="fill:var(--muted-2)">—</text>`;
+    }
+  });
+
+  $('#chartSvg').innerHTML = svg;
+}
+
+function niceScale(max){
+  if(max <= 0) return 1;
+  const pow = Math.pow(10, Math.floor(Math.log10(max)));
+  const n = max / pow;
+  let nice;
+  if(n <= 1) nice = 1;
+  else if(n <= 2) nice = 2;
+  else if(n <= 5) nice = 5;
+  else nice = 10;
+  return nice * pow;
+}
+
+function renderCenariosTable(){
+  const e = getEffective(state.selectedId);
+  const r = calc(e);
+  const ativos = CENARIOS.filter(c => r.cenarios[c.key].ativo);
+  const melhor = ativos.reduce((m,c) => !m || r.cenarios[c.key].custoM2 > r.cenarios[m.key].custoM2 ? c : m, null);
+
+  let html = `
+    <thead>
+      <tr>
+        <th>Métrica</th>
+        ${CENARIOS.map(c => `<th><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${c.cor};margin-right:6px;vertical-align:middle"></span>${c.label}</th>`).join('')}
+      </tr>
+    </thead>
+    <tbody>
+  `;
+  const rows = [
+    ['% do VGV',         c => r.cenarios[c.key].ativo ? fmtPct(r.cenarios[c.key].pct) : '—', false, ''],
+    ['Custo do terreno', c => r.cenarios[c.key].ativo ? fmtBRLfull(r.cenarios[c.key].custo) : '—', true, ''],
+    ['Custo/m²',         c => r.cenarios[c.key].ativo ? fmtBRLfull(r.cenarios[c.key].custoM2) : '—', true, 'm2'],
+    ['Custo por unidade',c => r.cenarios[c.key].ativo ? fmtBRLfull(r.cenarios[c.key].custo / e.unidades) : '—', false, '']
+  ];
+  rows.forEach(([lbl, fn, big, key]) => {
+    html += `<tr${big ? ' class="big"' : ''}><td>${lbl}</td>`;
+    CENARIOS.forEach(c => {
+      const ativo = r.cenarios[c.key].ativo;
+      const isBest = melhor && c.key === melhor.key && key === 'm2';
+      html += `<td class="${!ativo ? 'na' : ''} ${isBest ? 'best' : ''}">${fn(c)}${isBest ? ' ★' : ''}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  $('#cenariosTable').innerHTML = html;
+}
+
+function renderAll(){
+  renderEmpList();
+  renderHero();
+  renderKPIs();
+  renderParams();
+  renderChart();
+  renderCenariosTable();
+}
+
+function bindInputs(){
+  const map = [
+    ['inpUnidades','unidades', v=>parseFloat(v)],
+    ['inpValorApto','valorApto', v=>parseFloat(v)],
+    ['inpArea','area', v=>parseFloat(v)],
+    ['inpVagas','vagas', v=>parseFloat(v)],
+    ['inpCInfra','cInfra', v=>parseFloat(v)/100],
+    ['inpSInfra','sInfra', v=>parseFloat(v)/100],
+    ['inpCInfraPF','cInfraPF', v=>parseFloat(v)/100],
+    ['inpSInfraPF','sInfraPF', v=>parseFloat(v)/100]
+  ];
+  map.forEach(([id, field, fn]) => {
+    $('#'+id).addEventListener('input', ev => {
+      const v = fn(ev.target.value);
+      if(isNaN(v)) return;
+      state.overrides[state.selectedId] = state.overrides[state.selectedId] || {};
+      state.overrides[state.selectedId][field] = v;
+      renderHero();
+      renderKPIs();
+      renderChart();
+      renderCenariosTable();
+      renderEmpList();
+      renderParams();
+    });
+  });
+  $('#btnReset').addEventListener('click', () => {
+    delete state.overrides[state.selectedId];
+    renderAll();
+  });
+  $('#btnPrint').addEventListener('click', () => window.print());
+}
+
+/* =========================================================
+   VISÃO GERAL
+   ========================================================= */
+function renderHeatmap(){
+  const marca = $('#filterMarca').value;
+  const cidade = $('#filterCidade').value;
+  const cen = $('#filterCen').value;
+
+  const lista = empreendimentos
+    .filter(e => !marca || e.marca === marca)
+    .filter(e => !cidade || e.cidade === cidade);
+
+  const vals = lista.map(e => {
+    const r = calc(e);
+    return r.cenarios[cen].ativo ? r.cenarios[cen].custoM2 : null;
+  }).filter(v => v !== null && v > 0);
+  const vmin = vals.length ? Math.min(...vals) : 0;
+  const vmax = vals.length ? Math.max(...vals) : 1;
+
+  let html = `
+    <thead>
+      <tr>
+        <th rowspan="2">Marca</th>
+        <th rowspan="2">Tipo</th>
+        <th rowspan="2">Cidade</th>
+        <th rowspan="2">Config.</th>
+        <th rowspan="2">Un.</th>
+        <th rowspan="2">Área m²</th>
+        <th rowspan="2">Valor apto</th>
+        <th rowspan="2">VGV</th>
+        <th colspan="4" class="group">Custo do terreno</th>
+        <th colspan="4" class="group">Custo/m²</th>
+      </tr>
+      <tr>
+        ${CENARIOS.map(c => `<th style="${c.key===cen?'color:var(--accent);':''}">${c.short}</th>`).join('')}
+        ${CENARIOS.map(c => `<th style="${c.key===cen?'color:var(--accent);':''}">${c.short}</th>`).join('')}
+      </tr>
+    </thead>
+    <tbody>
+  `;
+  lista.forEach(e => {
+    const r = calc(e);
+    html += `<tr>
+      <td class="l marca-cell">${e.marca}</td>
+      <td class="c"><span class="tipo-pill">${e.tipologia}</span></td>
+      <td class="c"><span class="city-pill ${e.cidade}">${e.cidade}</span></td>
+      <td class="c">${e.config}</td>
+      <td class="num">${fmtNum(e.unidades)}</td>
+      <td class="num">${fmtNum(e.area)}</td>
+      <td class="num">${fmtBRL(e.valorApto)}</td>
+      <td class="num" style="font-weight:700">${fmtBRL(r.vgv)}</td>
+    `;
+    CENARIOS.forEach(c => {
+      const v = r.cenarios[c.key];
+      html += v.ativo ? `<td class="num">${fmtBRL(v.custo)}</td>` : `<td class="na">—</td>`;
+    });
+    CENARIOS.forEach(c => {
+      const v = r.cenarios[c.key];
+      if(!v.ativo){
+        html += `<td class="na">—</td>`;
+      } else if(c.key === cen){
+        const bg = heatColor(v.custoM2, vmin, vmax);
+        const t = (v.custoM2 - vmin) / (vmax - vmin);
+        const darkText = t > 0.6;
+        html += `<td class="num" style="background:${bg};color:${darkText?'#fff':'var(--ink)'};font-weight:700">${fmtBRLfull(v.custoM2)}</td>`;
+      } else {
+        html += `<td class="num">${fmtBRLfull(v.custoM2)}</td>`;
+      }
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  $('#heatmap').innerHTML = html;
+}
+
+/* =========================================================
+   COMPARADOR
+   ========================================================= */
+function renderComparador(){
+  const picks = $('#compPicks');
+  picks.innerHTML = empreendimentos.map(e => {
+    const on = state.compSelected.has(e.id);
+    return `
+      <button class="pick-item ${on?'on':''}" data-id="${e.id}">
+        <span class="x"></span>
+        <span class="marca">${e.marca}</span>
+        <span>${e.tipologia}</span>
+        <span class="city">${e.cidade}</span>
+      </button>
+    `;
+  }).join('');
+  picks.querySelectorAll('.pick-item').forEach(b => {
+    b.addEventListener('click', () => {
+      const id = b.dataset.id;
+      if(state.compSelected.has(id)) state.compSelected.delete(id);
+      else state.compSelected.add(id);
+      renderComparador();
+    });
+  });
+
+  $$('.cen-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.cen === state.compCen);
+    b.onclick = () => { state.compCen = b.dataset.cen; renderComparador(); };
+  });
+
+  const result = $('#compResult');
+  if(state.compSelected.size === 0){
+    result.innerHTML = `<div class="comp-empty">Selecione empreendimentos acima para comparar</div>`;
+    return;
+  }
+  const emps = empreendimentos.filter(e => state.compSelected.has(e.id));
+  const calcs = emps.map(e => ({ e, r: calc(e) }));
+  const ativos = calcs.filter(x => x.r.cenarios[state.compCen].ativo);
+  const melhorId = ativos.length
+    ? ativos.reduce((m,x) => !m || x.r.cenarios[state.compCen].custoM2 > m.r.cenarios[state.compCen].custoM2 ? x : m, null)?.e.id
+    : null;
+  const cen = CENARIOS.find(c => c.key === state.compCen);
+
+  result.innerHTML = `<div class="comp-grid">${calcs.map(({e,r})=>{
+    const v = r.cenarios[state.compCen];
+    const isBest = e.id === melhorId;
+    return `
+      <div class="comp-card ${isBest?'best':''}">
+        ${isBest ? '<div class="comp-star">★ melhor</div>' : ''}
+        <div class="comp-marca">${e.marca}</div>
+        <div class="comp-tipo-row">
+          <h3>${e.marca}</h3>
+          <span class="tipo">${e.tipologia}</span>
+        </div>
+        <div class="comp-sub">${e.cidade} · ${e.config} · ${e.unidades} un</div>
+        <div class="comp-row"><span class="lbl">Área</span><span class="val num">${fmtNum(e.area)} m²</span></div>
+        <div class="comp-row"><span class="lbl">Valor apto</span><span class="val num">${fmtBRL(e.valorApto)}</span></div>
+        <div class="comp-row"><span class="lbl">VGV</span><span class="val num">${fmtBRL(r.vgv)}</span></div>
+        <div class="comp-row"><span class="lbl">% ${cen.label}</span><span class="val num">${v.ativo?fmtPct(v.pct):'—'}</span></div>
+        <div class="comp-row"><span class="lbl">Custo terreno</span><span class="val num">${v.ativo?fmtBRL(v.custo):'—'}</span></div>
+        <div class="comp-total">
+          <span class="t-lbl">Custo/m²</span>
+          <span class="t-val">${v.ativo?fmtBRLfull(v.custoM2):'—'}</span>
+        </div>
+      </div>
+    `;
+  }).join('')}</div>`;
+}
+
+/* =========================================================
+   TABS & FILTROS
+   ========================================================= */
+function bindTabs(){
+  $$('nav.tabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      $$('nav.tabs button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      $$('.tab-panel').forEach(p => p.classList.remove('active'));
+      $('#tab-'+b.dataset.tab).classList.add('active');
+      if(b.dataset.tab === 'visao') renderHeatmap();
+      if(b.dataset.tab === 'comparador') renderComparador();
+    });
+  });
+}
+function bindFilters(){
+  ['filterMarca','filterCidade','filterCen'].forEach(id => {
+    $('#'+id).addEventListener('change', renderHeatmap);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+  bindInputs();
+  bindTabs();
+  bindFilters();
+  renderHeatmap();
+  renderComparador();
+});
+</script>
+</body>
+</html>
